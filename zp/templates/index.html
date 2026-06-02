@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amharic News Topic Classification</title>
+    <style>
+        body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f7f6; }
+        .wrapper { display: flex; min-height: 100vh; }
+        .sidebar { width: 340px; background: #1a252f; color: white; padding: 30px; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
+        .project-title { font-size: 20px; font-weight: bold; color: #3498db; border-bottom: 2px solid #3498db; padding-bottom: 10px; margin-bottom: 20px; }
+        .branch-info { background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 10px; line-height: 1.7; }
+        .main-content { flex: 1; padding: 40px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 35px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        h1 { color: #2c3e50; text-align: center; }
+        textarea { width: 100%; height: 200px; padding: 15px; border: 2px solid #eee; border-radius: 10px; font-size: 16px; box-sizing: border-box; transition: 0.3s; }
+        textarea:focus { border-color: #3498db; outline: none; }
+        .btn-group { margin-top: 25px; display: flex; gap: 15px; }
+        .btn-primary { background: #3498db; color: white; border: none; flex: 2; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; }
+        .btn-secondary { background: #e74c3c; color: white; border: none; flex: 1; padding: 15px; border-radius: 8px; cursor: pointer; }
+        
+        /* የውጤት ማሳያ ግሪድ */
+        .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 35px; }
+        .result-item { background: #ffffff; padding: 18px; border-radius: 10px; border: 1px solid #eee; position: relative; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .result-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #3498db; border-radius: 10px 0 0 10px; }
+        .result-item label { color: #95a5a6; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+        .result-item p { margin: 8px 0 0; font-size: 18px; color: #34495e; font-weight: 600; }
+        
+        .loader { text-align: center; margin-top: 15px; color: #3498db; font-weight: bold; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        <div class="sidebar">
+            <div class="project-title">Amharic News Topic Classification</div>
+            <div class="branch-info">
+                <h4>Tulu Awlia Branches (Ethiopia)</h4>
+                <p>ቱሉ አውሊያ በኢትዮጵያ ውስጥ በደቡብ ወሎ የሚገኝ ታሪካዊና ሃይማኖታዊ ስፍራ ሲሆን፣ ይህ ሲስተም የኢትዮጵያ መረጃዎችና ዜናዎች በተሻለ ፍጥነት ለመለየት ይረዳል፡፡</p>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="container">
+                <h1>🇪🇹 Amharic News Classifier</h1>
+                <textarea id="newsInput" placeholder="Enter Amharic news here..."></textarea>
+                
+                <div class="btn-group">
+                    <button onclick="classifyNews()" class="btn-primary">Classify News</button>
+                    <button onclick="clearText()" class="btn-secondary">Clear</button>
+                </div>
+                
+                <div id="loader" class="loader hidden">Analyzing...</div>
+                
+                <div class="result-grid">
+                    <div class="result-item"><label>Category</label><p id="category">---</p></div>
+                    <div class="result-item"><label>Confidence (%)</label><p id="confidence">---</p></div>
+                    <div class="result-item"><label>Place</label><p id="place">---</p></div>
+                    <div class="result-item"><label>Classification Time</label><p id="timeSlot">---</p></div>
+                    
+                    <div class="result-item"><label>Recorded By</label><p id="recorded">---</p></div>
+                    <div class="result-item"><label>Written By</label><p id="written">---</p></div>
+                    <div class="result-item"><label>Described By</label><p id="described">---</p></div>
+                    <div class="result-item"><label>Verified By</label><p id="verified">---</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function classifyNews() {
+            const newsInput = document.getElementById('newsInput').value;
+            if (!newsInput) { 
+                alert("Please enter news!"); 
+                return; 
+            }
+
+            document.getElementById('loader').classList.remove('hidden');
+
+            try {
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: newsInput })
+                });
+
+                if (!response.ok) throw new Error('Server error');
+
+                const result = await response.json();
+
+                if (result.error) {
+                    alert(result.error);
+                } else {
+                    // ውጤቶቹን በየሳጥኑ ማስገባት
+                    document.getElementById('category').innerText = result.category;
+                    document.getElementById('confidence').innerText = result.confidence;
+                    document.getElementById('place').innerText = result.place;
+                    document.getElementById('timeSlot').innerText = result.time;
+                    
+                    document.getElementById('recorded').innerText = result.recorded_by;
+                    document.getElementById('written').innerText = result.written_by;
+                    document.getElementById('described').innerText = result.described_by;
+                    document.getElementById('verified').innerText = result.verified_by;
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Server connection failed! Please make sure app.py is running.");
+            } finally {
+                document.getElementById('loader').classList.add('hidden');
+            }
+        }
+
+        function clearText() {
+            document.getElementById('newsInput').value = '';
+            const fields = ["category", "confidence", "place", "timeSlot", "recorded", "written", "described", "verified"];
+            fields.forEach(id => {
+                document.getElementById(id).innerText = '---';
+            });
+        }
+    </script>
+</body>
+</html>
